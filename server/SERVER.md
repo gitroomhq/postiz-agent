@@ -38,6 +38,7 @@ CLI                        Auth Server                    Postiz
 | `SERVER_URL` | No | `http://localhost:{PORT}`     | Public URL of this server (used for generating links) |
 | `POSTIZ_FRONTEND_URL` | No | `https://platform.postiz.com` | Postiz frontend URL for OAuth redirects |
 | `POSTIZ_API_URL` | No | `https://api.postiz.com`      | Postiz API URL for token exchange |
+| `TRUST_PROXY` | No | `false`                       | Set to `true` behind a reverse proxy: the client IP is then the last `X-Forwarded-For` entry |
 
 ## Setup
 
@@ -82,8 +83,8 @@ pnpm start:prod
 |--------|------|-------------|
 | `POST` | `/device/code` | CLI calls this to start a new device flow. Returns `device_code`, `user_code`, and `verification_uri`. |
 | `GET` | `/device/verify` | Browser page where the user enters their code. Accepts optional `?code=` query param to prefill. |
-| `POST` | `/device/verify` | Validates the user code and redirects to Postiz OAuth. |
-| `GET` | `/device/callback` | Postiz redirects here after authorization. Exchanges the auth code for a token and stores it. |
+| `POST` | `/device/verify` | Validates the user code and redirects to Postiz OAuth. Same-origin requests only. |
+| `GET` | `/device/callback` | Postiz redirects here after authorization. Exchanges the auth code for a token and stores it. Requires the cookie set by `POST /device/verify`. |
 | `POST` | `/device/token` | CLI polls this with `{"device_code": "..."}`. Returns `authorization_pending` until the user completes auth, then returns the token. |
 | `GET` | `/health` | Health check. Returns `{"status": "ok"}`. |
 
@@ -99,14 +100,20 @@ CREATE TABLE device_requests (
   access_token TEXT,
   api_url TEXT,
   organization_id TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  oauth_state_hash TEXT,
+  requester_ip_hash TEXT
 );
 ```
 
-Rows are deleted after the CLI retrieves the token, or on next access if expired (15 minutes).
+Existing tables get the last two columns on startup. Rows are deleted after the CLI retrieves the token, or within a minute of expiring (15 minutes).
+
+## Rate limits
+
+Per client IP and minute: 20 requests to `POST /device/code`, 20 to `POST /device/verify`, 120 to `POST /device/token`; at most 10 pending requests per IP. The per-minute counters are kept in memory, so each instance counts on its own; the pending cap is enforced in Postgres.
 
 ## Deployment
 
 Any platform that runs Node.js and can connect to Postgres works (Railway, Fly.io, Render, VPS, etc.).
 
-The server is stateless beyond Postgres, so it scales horizontally — run multiple instances behind a load balancer if needed.
+The server is stateless beyond Postgres and the in-memory rate limits, so it scales horizontally: run multiple instances behind a load balancer if needed (each applies the per-minute limits separately).
