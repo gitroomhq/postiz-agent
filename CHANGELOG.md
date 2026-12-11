@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.30] - 2026-12-11
+
+### Changed
+- Skill: the authentication section now says that CLI credentials (the saved login and `POSTIZ_API_KEY`) belong to the environment the CLI runs in, that a signed-in Postiz MCP server or connector does not authenticate the CLI, and what to tell the user when `auth:status` prints `Not authenticated`, including setting `POSTIZ_API_KEY` in the environment of a scheduled or unattended run. No CLI change.
+
 ## [2.0.29] - 2026-11-18
 
 ### Added
