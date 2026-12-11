@@ -63,6 +63,10 @@ If not authenticated, either:
 1. **OAuth2:** `postiz auth:login`
 2. **API Key:** `export POSTIZ_API_KEY=your_api_key`
 
+**Credentials belong to the environment the CLI runs in.** The saved login (`~/.postiz/credentials.json`) and `POSTIZ_API_KEY` exist only in that machine or session. A new, cloud, sandboxed or scheduled (unattended) session starts without them unless they are configured there, and a signed-in Postiz MCP server or connector does **not** authenticate the CLI: the two sign-ins are separate.
+
+When `auth:status` prints `Not authenticated`, tell the user exactly that: the CLI found no saved login and no `POSTIZ_API_KEY` in this environment. It does not mean their API key, connector or Postiz connection expired, and reconnecting the connector will not fix it. For a scheduled or unattended run, ask them to set `POSTIZ_API_KEY` in that task's environment configuration, so every new run has it (a variable added while a session is running only applies to the next run).
+
 **Do NOT proceed with any other commands until authentication is confirmed.**
 
 ---
