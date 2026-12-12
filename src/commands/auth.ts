@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync, chmodSy
 import { join } from 'path';
 import { homedir } from 'os';
 import fetch from 'node-fetch';
+import { openBrowser, verificationUrl } from '../browser';
 
 const CREDENTIALS_DIR = join(homedir(), '.postiz');
 const CREDENTIALS_FILE = join(CREDENTIALS_DIR, 'credentials.json');
@@ -37,19 +38,6 @@ function saveCredentials(credentials: StoredCredentials): void {
 function deleteCredentials(): void {
   if (existsSync(CREDENTIALS_FILE)) {
     unlinkSync(CREDENTIALS_FILE);
-  }
-}
-
-function openBrowser(url: string): void {
-  const { exec } = require('child_process');
-  const platform = process.platform;
-
-  if (platform === 'darwin') {
-    exec(`open "${url}"`);
-  } else if (platform === 'win32') {
-    exec(`start "" "${url}"`);
-  } else {
-    exec(`xdg-open "${url}"`);
   }
 }
 
@@ -92,6 +80,12 @@ export async function authLogin(argv: any) {
     process.exit(1);
   }
 
+  const browserUrl = verificationUrl(verificationUri, userCode);
+  if (!browserUrl) {
+    console.error('❌ The auth server sent a verification URL that is not a plain https URL.');
+    process.exit(1);
+  }
+
   // Step 2: Show the user code and open browser
   console.log('  Your authorization code:\n');
   console.log(`    ┌─────────────────┐`);
@@ -100,7 +94,7 @@ export async function authLogin(argv: any) {
   console.log(`  Open this URL and enter the code above:`);
   console.log(`  ${verificationUri}\n`);
 
-  openBrowser(`${verificationUri}?code=${encodeURIComponent(userCode)}`);
+  openBrowser(browserUrl);
 
   console.log('  Waiting for authorization...\n');
 

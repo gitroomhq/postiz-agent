@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `auth:login` opens the browser without a shell and only accepts an https verification URL from the auth server (http for localhost and 127.0.0.1).
+
 ## [2.0.30] - 2026-12-11
 
 ### Changed
