@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.31] - 2026-12-14
+
+### Changed
+- Docs: Instagram settings list the optional `paid_partnership` boolean, which adds Instagram's "Paid partnership" label on Facebook Business-linked `instagram` channels (ignored on `instagram-standalone`). No CLI change.
+
 ## [2.0.30] - 2026-12-11
 
 ### Changed
