@@ -164,6 +164,7 @@ postiz posts:create \
 - `is_trial_reel` (optional): Boolean
 - `graduation_strategy` (optional): `"MANUAL"` or `"SS_PERFORMANCE"`
 - `collaborators` (optional): Array of collaborator objects with `label`
+- `paid_partnership` (optional): Boolean, adds the "Paid partnership" label. Only for `instagram` (Facebook Business) channels, ignored on `instagram-standalone`; the account needs branded content tools enabled
 
 **Example:**
 ```bash
