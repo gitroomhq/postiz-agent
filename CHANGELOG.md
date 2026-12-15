@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.32] - 2026-12-14
+
+### Changed
+- Skill: `integrations:list` entries have a `reconnectSuggested` boolean, true when the channel works but reconnecting it adds features released after it was connected; the skill says it is not an error and to point the user to the reconnect marker on the channel's avatar in the Postiz calendar. No CLI change.
+
 ## [2.0.31] - 2026-12-14
 
 ### Changed
