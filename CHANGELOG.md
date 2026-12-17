@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.33] - 2026-12-16
+
+### Changed
+- Skill: `posts:list` entries have a `note`, `null` unless there is something the user should know about a published post (for example, Reddit did not return the link of an image or video post, so it links to the subreddit and its comments were not posted); the skill says the post is published, must not be recreated, and to pass the note on to the user. No CLI change.
+
 ## [2.0.32] - 2026-12-14
 
 ### Changed

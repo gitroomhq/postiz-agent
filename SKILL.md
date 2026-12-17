@@ -239,6 +239,8 @@ postiz posts:settings <post-id> --settings '{"content_posting_method":"DIRECT_PO
 postiz posts:settings <post-id> --settings '{"subreddit":[{"value":{"subreddit":"/r/selfhosted","title":"My title","type":"self","is_flair_required":true}}]}'  # Set a Reddit post's subreddit
 ```
 
+Each post in `posts:list` has a `note`, `null` unless there is something the user should know about a published post. For example, Reddit can publish an image or video post without returning its link: the post then links to the subreddit and its comments were not posted. The post is published, so it is not an error and must not be recreated; pass the note on to the user.
+
 ### Analytics
 
 ```bash
