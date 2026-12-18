@@ -13,7 +13,7 @@ The CLI now supports **platform-specific settings** for all 28+ integrations!
 | **Reddit** | `reddit` | subreddit, title, type, url, flair |
 | **YouTube** | `youtube` | title, type (public/private/unlisted), tags, thumbnail |
 | **X (Twitter)** | `x` | who_can_reply_post, community |
-| **LinkedIn** | `linkedin` | post_as_images_carousel, carousel_name |
+| **LinkedIn** | `linkedin` | post_as_images_carousel, carousel_name, url |
 | **Instagram** | `instagram` | post_type (post/story), collaborators, paid_partnership |
 | **TikTok** | `tiktok` | content_posting_method (use DIRECT_POST), title, privacy_level, comment, brand_content_toggle, brand_organic_toggle, duet/stitch/video_made_with_ai (video only), autoAddMusic (photo only) |
 | **Facebook** | `facebook` | Platform-specific settings |

@@ -143,6 +143,7 @@ postiz posts:create \
 **Settings:**
 - `post_as_images_carousel` (boolean): Post as image carousel
 - `carousel_name` (optional): Carousel name if posting as carousel
+- `url` (optional): `http(s)` link to attach as a preview card (image, title, description from the page). Only for posts without media; a link only in the content shows as plain text with no card
 
 **Example:**
 ```bash
