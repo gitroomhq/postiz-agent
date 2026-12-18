@@ -427,13 +427,22 @@ An empty `output` means no page has that exact vanity name. Only company pages c
 IG_ID=$(postiz integrations:list | tail -n +2 | jq -r 'first(.[] | select(.identifier=="instagram") | .id)')
 
 # Look up a Business or Creator account by its exact username
+# (tail skips the header line the CLI prints before the JSON)
 MENTION=$(postiz integrations:trigger "$IG_ID" mention -d '{"query":"natgeo"}' | tail -n +2)
 USERNAME=$(echo "$MENTION" | jq -r '.output[0].id // empty')
 NAME=$(echo "$MENTION" | jq -r '(.output[0].label // empty) | @html')
 
-# Tag it in the caption with a mention span (Instagram posts need media)
-IMAGE_URL=$(postiz upload photo.jpg | jq -r '.path')
-if [ -n "$USERNAME" ]; then
+# Instagram posts need media
+IMAGE_URL=$(postiz upload photo.jpg | tail -n +2 | jq -r '.path // empty')
+
+if [ -z "$MENTION" ]; then
+  echo "The lookup failed, see the error above"
+elif [ -z "$USERNAME" ]; then
+  echo "This account can't be found from this Instagram channel"
+elif [ -z "$IMAGE_URL" ]; then
+  echo "The upload failed, see the error above"
+else
+  # Tag it in the caption with a mention span
   postiz posts:create \
     -c "<p>Shot with <span data-mention-id=\"$USERNAME\" data-mention-label=\"$NAME\">@$NAME</span></p>" \
     -s "2024-12-31T12:00:00Z" \
@@ -441,8 +450,6 @@ if [ -n "$USERNAME" ]; then
     --settings '{"post_type":"post"}' \
     -m "$IMAGE_URL" \
     -i "$IG_ID"
-else
-  echo "This account can't be found from this Instagram channel"
 fi
 ```
 The mention is published as `@username` in the caption of a post, carousel or Reel, or in a comment. Mentions are not supported in Stories. An empty `output` means the account can't be looked up from this channel: personal accounts, usernames that don't exist, and channels connected by someone whose access to the Facebook Page comes through Business Manager all return nothing. Tell the user so; a plain `@username` written in the text is published as typed, without this check.
