@@ -63,6 +63,10 @@ If not authenticated, either:
 1. **OAuth2:** `postiz auth:login`
 2. **API Key:** `export POSTIZ_API_KEY=your_api_key`
 
+**Credentials belong to the environment the CLI runs in.** The saved login (`~/.postiz/credentials.json`) and `POSTIZ_API_KEY` exist only in that machine or session. A new, cloud, sandboxed or scheduled (unattended) session starts without them unless they are configured there, and a signed-in Postiz MCP server or connector does **not** authenticate the CLI: the two sign-ins are separate.
+
+When `auth:status` prints `Not authenticated`, tell the user exactly that: the CLI found no saved login and no `POSTIZ_API_KEY` in this environment. It does not mean their API key, connector or Postiz connection expired, and reconnecting the connector will not fix it. For a scheduled or unattended run, ask them to set `POSTIZ_API_KEY` in that task's environment configuration, so every new run has it (a variable added while a session is running only applies to the next run).
+
 **Do NOT proceed with any other commands until authentication is confirmed.**
 
 ---
@@ -157,6 +161,8 @@ postiz integrations:trigger <integration-id> <method-name>
 postiz integrations:trigger <integration-id> <method-name> -d '{"param":"value"}'
 ```
 
+Each channel in `integrations:list` has a `reconnectSuggested` boolean. When it is `true`, the channel works and keeps posting as it is, but reconnecting it adds features released after it was connected. It is not an error, so keep posting; tell the user, and point them to the reconnect marker on the channel's avatar in the Postiz calendar, which lists what a reconnect adds.
+
 ### Creating Posts
 
 ```bash
@@ -232,6 +238,8 @@ postiz posts:attachments <post-id> -m ""                                        
 postiz posts:settings <post-id> --settings '{"content_posting_method":"DIRECT_POST"}'   # Switch a TikTok draft to direct publishing
 postiz posts:settings <post-id> --settings '{"subreddit":[{"value":{"subreddit":"/r/selfhosted","title":"My title","type":"self","is_flair_required":true}}]}'  # Set a Reddit post's subreddit
 ```
+
+Each post in `posts:list` has a `note`, `null` unless there is something the user should know about a published post. For example, Reddit can publish an image or video post without returning its link: the post then links to the subreddit and its comments were not posted. The post is published, so it is not an error and must not be recreated; pass the note on to the user.
 
 ### Analytics
 
@@ -412,6 +420,39 @@ else
 fi
 ```
 An empty `output` means no page has that exact vanity name. Only company pages can be tagged this way, not people.
+
+**Instagram - Tag an account:**
+```bash
+# Works only with an "instagram" (Facebook Business) channel, not "instagram-standalone"
+IG_ID=$(postiz integrations:list | tail -n +2 | jq -r 'first(.[] | select(.identifier=="instagram") | .id)')
+
+# Look up a Business or Creator account by its exact username
+# (tail skips the header line the CLI prints before the JSON)
+MENTION=$(postiz integrations:trigger "$IG_ID" mention -d '{"query":"natgeo"}' | tail -n +2)
+USERNAME=$(echo "$MENTION" | jq -r '.output[0].id // empty')
+NAME=$(echo "$MENTION" | jq -r '(.output[0].label // empty) | @html')
+
+# Instagram posts need media
+IMAGE_URL=$(postiz upload photo.jpg | tail -n +2 | jq -r '.path // empty')
+
+if [ -z "$MENTION" ]; then
+  echo "The lookup failed, see the error above"
+elif [ -z "$USERNAME" ]; then
+  echo "This account can't be found from this Instagram channel"
+elif [ -z "$IMAGE_URL" ]; then
+  echo "The upload failed, see the error above"
+else
+  # Tag it in the caption with a mention span
+  postiz posts:create \
+    -c "<p>Shot with <span data-mention-id=\"$USERNAME\" data-mention-label=\"$NAME\">@$NAME</span></p>" \
+    -s "2024-12-31T12:00:00Z" \
+    -t draft \
+    --settings '{"post_type":"post"}' \
+    -m "$IMAGE_URL" \
+    -i "$IG_ID"
+fi
+```
+The mention is published as `@username` in the caption of a post, carousel or Reel, or in a comment. Mentions are not supported in Stories. An empty `output` means the account can't be looked up from this channel: personal accounts, usernames that don't exist, and channels connected by someone whose access to the Facebook Page comes through Business Manager all return nothing. Tell the user so; a plain `@username` written in the text is published as typed, without this check.
 
 ### Pattern 2: Upload Media Before Posting
 
