@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.35] - 2026-12-18
+
+### Changed
+- Skill and README: tag an Instagram Business or Creator account with `integrations:trigger <instagram-id> mention`, by exact username, on Instagram (Facebook Business) channels; published as `@username` in post, carousel and Reel captions and in comments, not in Stories. An empty `output` covers personal accounts, unknown usernames and channels whose Facebook Page access comes through Business Manager. No CLI change.
+
 ## [2.0.34] - 2026-12-18
 
 ### Changed
