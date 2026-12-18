@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.34] - 2026-12-18
+
+### Changed
+- Docs: LinkedIn settings list the optional `url`, an `http(s)` link Postiz attaches as a preview card (image, title, description from the page) on posts without media. No CLI change.
+
 ## [2.0.33] - 2026-12-16
 
 ### Changed
