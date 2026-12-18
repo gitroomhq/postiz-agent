@@ -197,6 +197,10 @@ postiz integrations:trigger linkedin-789 getCompanies
 
 # Find a LinkedIn company page to tag, by its exact vanity name
 postiz integrations:trigger linkedin-789 mention -d '{"query":"microsoft"}'
+
+# Find an Instagram Business or Creator account to tag, by its exact username
+# (Instagram Facebook Business channels only)
+postiz integrations:trigger instagram-123 mention -d '{"query":"natgeo"}'
 ```
 
 ---
