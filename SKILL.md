@@ -462,7 +462,7 @@ IG_ID=$(postiz integrations:list | tail -n +2 | jq -r 'first(.[] | select(.ident
 # Search places (Facebook Pages with an address) by name
 PLACES=$(postiz integrations:trigger "$IG_ID" locationSearch -d '{"q":"Guggenheim"}' | tail -n +2)
 PLACE_ID=$(echo "$PLACES" | jq -r '.output[0].id // empty')
-PLACE_NAME=$(echo "$PLACES" | jq -r '.output[0].name // empty')
+PLACE_NAME=$(echo "$PLACES" | jq -r '(.output[0].name // empty) | @json')
 
 IMAGE_URL=$(postiz upload photo.jpg | tail -n +2 | jq -r '.path // empty')
 
@@ -477,7 +477,7 @@ else
     -c "Visiting the museum today" \
     -s "2024-12-31T12:00:00Z" \
     -t draft \
-    --settings "{\"post_type\":\"post\",\"location\":{\"id\":\"$PLACE_ID\",\"name\":\"$PLACE_NAME\"}}" \
+    --settings "{\"post_type\":\"post\",\"location\":{\"id\":\"$PLACE_ID\",\"name\":$PLACE_NAME}}" \
     -m "$IMAGE_URL" \
     -i "$IG_ID"
 fi
