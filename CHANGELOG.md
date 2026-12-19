@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.36] - 2026-12-19
+
+### Changed
+- Skill, README and provider settings: tag a place on an Instagram (Facebook Business) post, carousel or Reel with the optional `location` setting (`{"id": "<Facebook Page id>", "name": "..."}`), found with `integrations:trigger <instagram-id> locationSearch -d '{"q":"<place name>"}'`; not for Stories, and the tool returns an empty `output` on `instagram-standalone` channels. No CLI change.
+
 ## [2.0.35] - 2026-12-18
 
 ### Changed

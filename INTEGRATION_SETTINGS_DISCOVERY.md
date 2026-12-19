@@ -216,7 +216,7 @@ postiz integrations:settings instagram-pqr678
 Returns:
 - Max length: 2,200 characters
 - Required settings: post_type (post or story)
-- Optional: is_trial_reel, graduation_strategy, collaborators, paid_partnership
+- Optional: is_trial_reel, graduation_strategy, collaborators, paid_partnership, location (find places with the `locationSearch` tool)
 
 ## No Additional Settings Required
 

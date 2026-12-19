@@ -166,6 +166,7 @@ postiz posts:create \
 - `graduation_strategy` (optional): `"MANUAL"` or `"SS_PERFORMANCE"`
 - `collaborators` (optional): Array of collaborator objects with `label`
 - `paid_partnership` (optional): Boolean, adds the "Paid partnership" label. Only for `instagram` (Facebook Business) channels, ignored on `instagram-standalone`; the account needs branded content tools enabled
+- `location` (optional): Object `{"id": "<Facebook Page id of the place>", "name": "...", "address": "..."}` tagging a place on a post, carousel or Reel, not on a story. Find places with `postiz integrations:trigger <instagram-id> locationSearch -d '{"q":"<place name>"}'`. Only for `instagram` (Facebook Business) channels
 
 **Example:**
 ```bash
