@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.36] - 2026-12-19
+
+### Changed
+- Docs: Facebook and LinkedIn `url` notes cover the organization setting for automatic link preview cards (Settings, Global Settings, off by default): when on, a post without media and without `url` gets the first link of its content as the card, and `"url": ""` means no card. No CLI change.
+
 ## [2.0.35] - 2026-12-18
 
 ### Changed
