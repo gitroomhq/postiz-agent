@@ -201,6 +201,10 @@ postiz integrations:trigger linkedin-789 mention -d '{"query":"microsoft"}'
 # Find an Instagram Business or Creator account to tag, by its exact username
 # (Instagram Facebook Business channels only)
 postiz integrations:trigger instagram-123 mention -d '{"query":"natgeo"}'
+
+# Find a place to tag as the post location, by name
+# (Instagram Facebook Business channels only; use the id in settings.location)
+postiz integrations:trigger instagram-123 locationSearch -d '{"q":"Guggenheim"}'
 ```
 
 ---

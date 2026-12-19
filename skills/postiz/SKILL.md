@@ -454,6 +454,36 @@ fi
 ```
 The mention is published as `@username` in the caption of a post, carousel or Reel, or in a comment. Mentions are not supported in Stories. An empty `output` means the account can't be looked up from this channel: personal accounts, usernames that don't exist, and channels connected by someone whose access to the Facebook Page comes through Business Manager all return nothing. Tell the user so; a plain `@username` written in the text is published as typed, without this check.
 
+**Instagram - Tag a location:**
+```bash
+# Works only with an "instagram" (Facebook Business) channel, not "instagram-standalone"
+IG_ID=$(postiz integrations:list | tail -n +2 | jq -r 'first(.[] | select(.identifier=="instagram") | .id)')
+
+# Search places (Facebook Pages with an address) by name
+PLACES=$(postiz integrations:trigger "$IG_ID" locationSearch -d '{"q":"Guggenheim"}' | tail -n +2)
+PLACE_ID=$(echo "$PLACES" | jq -r '.output[0].id // empty')
+PLACE_NAME=$(echo "$PLACES" | jq -r '.output[0].name // empty')
+
+IMAGE_URL=$(postiz upload photo.jpg | tail -n +2 | jq -r '.path // empty')
+
+if [ -z "$PLACES" ]; then
+  echo "The search failed, see the error above"
+elif [ -z "$PLACE_ID" ]; then
+  echo "No place found with that name"
+elif [ -z "$IMAGE_URL" ]; then
+  echo "The upload failed, see the error above"
+else
+  postiz posts:create \
+    -c "Visiting the museum today" \
+    -s "2024-12-31T12:00:00Z" \
+    -t draft \
+    --settings "{\"post_type\":\"post\",\"location\":{\"id\":\"$PLACE_ID\",\"name\":\"$PLACE_NAME\"}}" \
+    -m "$IMAGE_URL" \
+    -i "$IG_ID"
+fi
+```
+The location is shown on the published post, carousel or Reel; it is not supported in Stories. Let the user pick when the search returns several places. An empty `output` means no Facebook Page with an address matches the name, or the channel is `instagram-standalone`.
+
 ### Pattern 2: Upload Media Before Posting
 
 ```bash
