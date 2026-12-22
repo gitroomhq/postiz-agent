@@ -1,6 +1,6 @@
 {
   "name": "postiz",
-  "version": "2.0.17",
+  "version": "2.0.37",
   "description": "Postiz CLI - Command line interface for the Postiz social media scheduling API",
   "main": "dist/index.js",
   "bin": {
@@ -9,10 +9,11 @@
   "scripts": {
     "dev": "tsup --watch",
     "sync-skill": "cp SKILL.md skills/postiz/SKILL.md",
+    "chatgpt-plugin:zip": "mkdir -p dist && rm -f dist/postiz-chatgpt-plugin.zip && cd plugins/chatgpt-postiz && zip -rX ../../dist/postiz-chatgpt-plugin.zip plugin.json mcp.json skills assets -x '*.DS_Store'",
     "build": "tsup",
     "start": "node ./dist/index.js",
     "prepublishOnly": "pnpm run build",
-    "publish": "tsup && pnpm publish --access public --no-git-checks"
+    "publish-cli": "tsup && pnpm publish --access public --no-git-checks"
   },
   "files": [
     "dist",
@@ -48,7 +49,7 @@
     "url": "https://github.com/gitroomhq/postiz-agent/issues"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": "22.23.4"
   },
   "dependencies": {
     "@types/pg": "^8.20.0",

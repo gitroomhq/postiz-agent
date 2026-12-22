@@ -192,7 +192,7 @@ postiz integrations:settings linkedin-jkl012
 
 Returns:
 - Max length: 3,000 characters
-- Optional settings: post_as_images_carousel, carousel_name
+- Optional settings: post_as_images_carousel, carousel_name, url
 
 ### TikTok
 
@@ -216,7 +216,7 @@ postiz integrations:settings instagram-pqr678
 Returns:
 - Max length: 2,200 characters
 - Required settings: post_type (post or story)
-- Optional: is_trial_reel, graduation_strategy, collaborators
+- Optional: is_trial_reel, graduation_strategy, collaborators, paid_partnership
 
 ## No Additional Settings Required
 

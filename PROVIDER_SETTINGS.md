@@ -143,6 +143,7 @@ postiz posts:create \
 **Settings:**
 - `post_as_images_carousel` (boolean): Post as image carousel
 - `carousel_name` (optional): Carousel name if posting as carousel
+- `url` (optional): `http(s)` link to attach as a preview card (image, title, description from the page). Only for posts without media; a link only in the content shows as plain text with no card, unless the organization turned on automatic link preview cards (Settings, Global Settings): then a post without `url` gets the first link of its content as the card, and `"url": ""` means no card
 
 **Example:**
 ```bash
@@ -164,6 +165,7 @@ postiz posts:create \
 - `is_trial_reel` (optional): Boolean
 - `graduation_strategy` (optional): `"MANUAL"` or `"SS_PERFORMANCE"`
 - `collaborators` (optional): Array of collaborator objects with `label`
+- `paid_partnership` (optional): Boolean, adds the "Paid partnership" label. Only for `instagram` (Facebook Business) channels, ignored on `instagram-standalone`; the account needs branded content tools enabled
 
 **Example:**
 ```bash
@@ -241,6 +243,8 @@ postiz posts:create \
 ### Facebook (`facebook`)
 
 Settings available - check the DTO for specifics.
+
+- `url` (optional): link to attach as a preview card, only for text posts without media. With automatic link preview cards on for the organization (Settings, Global Settings), a post without `url` gets the first link of its content; send `"url": ""` for no card
 
 ### Pinterest (`pinterest`)
 
