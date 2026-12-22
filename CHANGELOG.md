@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.37] - 2026-12-22
+
+### Added
+- `posts:list --includeAttachments` returns each post's `attachments` (`path`, plus `id`, `alt`, `thumbnail` and `thumbnailTimestamp` when set; unset fields are omitted) so media can be reused when reposting to another channel (requires the matching Postiz API release).
+
 ## [2.0.36] - 2026-12-19
 
 ### Changed
