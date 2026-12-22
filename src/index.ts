@@ -480,11 +480,11 @@ yargs(hideBin(process.argv))
   )
   .command(
     'clipping:create <url>',
-    'Turn a long YouTube video into short vertical clips with captions',
+    'Turn a long video from your media library into short vertical clips with captions',
     (yargs: Argv) => {
       return yargs
         .positional('url', {
-          describe: 'URL of the YouTube video',
+          describe: 'URL of a video in your media library (the path returned by upload or media:list)',
           type: 'string',
         })
         .option('integrations', {
@@ -504,11 +504,11 @@ yargs(hideBin(process.argv))
           choices: ['blur', 'crop'],
         })
         .example(
-          '$0 clipping:create "https://www.youtube.com/watch?v=VIDEO_ID"',
+          '$0 clipping:create "https://uploads.postiz.com/my-long-video.mp4"',
           'Clip a video into the media library'
         )
         .example(
-          '$0 clipping:create "https://www.youtube.com/watch?v=VIDEO_ID" -n 3 -f crop -i "tiktok-123,instagram-456"',
+          '$0 clipping:create "https://uploads.postiz.com/my-long-video.mp4" -n 3 -f crop -i "tiktok-123,instagram-456"',
           'Make up to 3 cropped clips and draft them on two channels'
         );
     },

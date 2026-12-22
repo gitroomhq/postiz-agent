@@ -422,12 +422,12 @@ Returns an object with `pages` (the total page count) and `results`, a list of f
 
 ### Clipping
 
-Turn a long YouTube video into short vertical clips with burned-in captions. The best parts are picked automatically and every clip is saved to your media library. Pass integrations to also get a **draft** post per clip on every channel (nothing is scheduled or published).
+Turn a long video from your media library into short vertical clips with burned-in captions. Upload the video first (`postiz upload`) or find it with `postiz media:list`, and pass its `path`; links to videos on other websites are refused. The best parts are picked automatically and every clip is saved to your media library. Pass integrations to also get a **draft** post per clip on every channel (nothing is scheduled or published).
 
 **Start a clipping**
 ```bash
-postiz clipping:create "https://www.youtube.com/watch?v=VIDEO_ID"
-postiz clipping:create "https://www.youtube.com/watch?v=VIDEO_ID" -n 3 -f crop -i "tiktok-id,instagram-id"
+postiz clipping:create "https://uploads.postiz.com/my-long-video.mp4"
+postiz clipping:create "https://uploads.postiz.com/my-long-video.mp4" -n 3 -f crop -i "tiktok-id,instagram-id"
 ```
 
 | Option | Alias | Description |
@@ -443,7 +443,7 @@ Returns `{"id": "<clipping-id>"}` right away — clipping takes several minutes.
 postiz clipping:status <clipping-id>
 ```
 
-The `status` moves through `analysing`, `transcribing` (only when the video has no usable captions), `picking` and `rendering`, and ends on `completed` or `failed`. When completed, every clip carries its `title`, `content`, hosted video `path` and `thumbnail`. When failed, `error` says why and the clipping minutes are given back.
+The `status` moves through `analysing`, `transcribing`, `picking` and `rendering`, and ends on `completed` or `failed`. When completed, every clip carries its `title`, `content`, hosted video `path` and `thumbnail`. When failed, `error` says why and the clipping minutes are given back.
 
 **List clippings**
 ```bash
@@ -739,7 +739,7 @@ The CLI interacts with these Postiz API endpoints:
 | `/public/v1/upload` | POST | Upload media |
 | `/public/v1/media` | GET | List uploaded media (optional `?page=`, `?search=`) |
 | `/public/v1/media/:id/status` | GET | Status of a media uploaded with `adjust` |
-| `/public/v1/clipping` | POST | Start clipping a YouTube video |
+| `/public/v1/clipping` | POST | Start clipping a media library video |
 | `/public/v1/clipping` | GET | List clippings (optional `?page=`) |
 | `/public/v1/clipping/:id` | GET | Get a clipping and its clips |
 

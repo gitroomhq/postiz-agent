@@ -6,7 +6,7 @@ export async function createClipping(args: any) {
   const api = new PostizAPI(config);
 
   if (!args.url) {
-    console.error('❌ YouTube video URL is required');
+    console.error('❌ The URL of a video in your media library is required');
     process.exit(1);
   }
 

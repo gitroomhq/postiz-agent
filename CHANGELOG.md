@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.38] - 2026-12-22
+
+### Changed
+- `clipping:create <url>` takes a video from the media library: pass the `path` returned by `upload` or `media:list`. Links to videos on other websites are refused (requires the matching Postiz API release).
+
 ## [2.0.37] - 2026-12-22
 
 ### Added
