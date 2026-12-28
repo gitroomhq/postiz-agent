@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.39] - 2026-12-28
+
+### Changed
+- Skill: `integrations:list` entries have a `refreshNeeded` boolean, true when the channel is disconnected; the skill says posts to a `refreshNeeded` or `disabled` channel are accepted but fail if they come due before the user reconnects or enables it, and to check before scheduling (requires the matching Postiz API release). No CLI change.
+
 ## [2.0.38] - 2026-12-22
 
 ### Changed
