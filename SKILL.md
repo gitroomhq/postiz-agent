@@ -161,6 +161,8 @@ postiz integrations:trigger <integration-id> <method-name>
 postiz integrations:trigger <integration-id> <method-name> -d '{"param":"value"}'
 ```
 
+Each channel in `integrations:list` has a `refreshNeeded` boolean. When it is `true`, the channel is disconnected: posts to it are accepted, but those that come due before the user reconnects it in Postiz fail and are not retried. Check it before scheduling, and tell the user which channels to reconnect. The same goes for `disabled`, until the user enables the channel.
+
 Each channel in `integrations:list` has a `reconnectSuggested` boolean. When it is `true`, the channel works and keeps posting as it is, but reconnecting it adds features released after it was connected. It is not an error, so keep posting; tell the user, and point them to the reconnect marker on the channel's avatar in the Postiz calendar, which lists what a reconnect adds.
 
 ### Creating Posts
