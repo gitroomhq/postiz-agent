@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.40] - 2026-12-29
+
+### Changed
+- `upload --adjust` help text, README and skill: videos are scaled to a short side between 540 px and 1080 px instead of always to 1080 px (requires the matching Postiz API release).
+
 ## [2.0.39] - 2026-12-28
 
 ### Changed
