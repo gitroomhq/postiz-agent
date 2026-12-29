@@ -314,7 +314,7 @@ VIDEO=$(postiz upload video.mp4)
 VIDEO_PATH=$(echo "$VIDEO" | jq -r '.path')
 postiz posts:create -c "Content" -s "2024-12-31T12:00:00Z" -m "$VIDEO_PATH" -i "tiktok-id"
 
-# Adjust to the platforms' limits (off by default): videos are scaled to 1080p and re-encoded
+# Adjust to the platforms' limits (off by default): videos are scaled to between 540p and 1080p and re-encoded
 # to MP4, oversized images are scaled down. Poll media:status and wait for "ready" before
 # publishing a post with the .path, a post published while "processing" uses the original;
 # "ready" with a warning means the adjustment failed and the original is used.

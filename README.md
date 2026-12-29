@@ -394,7 +394,7 @@ postiz posts:create -c "Check out my video!" -s "2024-12-31T12:00:00Z" -m "$PATH
 
 **Adjust media to the platforms' limits**
 
-Platforms reject media that is too large, too small or in an encoding they don't accept. Add `--adjust` (off by default) to adjust the file after the upload: videos get their short side scaled to 1080 px (long side at most 1920 px) and are re-encoded to H.264 MP4 with AAC audio, images are only scaled down to fit 1080 x 1920 and keep their format.
+Platforms reject media that is too large, too small or in an encoding they don't accept. Add `--adjust` (off by default) to adjust the file after the upload: videos are scaled to a short side between 540 px and 1080 px (long side at most 1920 px) and are re-encoded to H.264 MP4 with AAC audio, images are only scaled down to fit 1080 x 1920 and keep their format.
 ```bash
 postiz upload video.mp4 --adjust
 postiz media:status <id>       # "processing" until the adjusted file is in place, then "ready"
