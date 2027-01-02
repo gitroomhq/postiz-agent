@@ -6,8 +6,90 @@ import { getAnalytics, getPostAnalytics } from './commands/analytics';
 import { uploadFile, listMedia, getMediaStatus } from './commands/upload';
 import { createClipping, listClippings, getClipping } from './commands/clipping';
 import { listAutomationTypes, listAutomations, getAutomation, createAutomation, updateAutomation, activateAutomation, pauseAutomation, deleteAutomation } from './commands/automations';
+import { listAdAccounts, getAdsConnectUrl, getAdsCapabilities, getAdsResults, getAdsCheck, listAdsCampaigns, searchAdsTargeting, getAdsSpendLimit, getAdsHistory, listAdsChanges, getAdsChange, pauseAds, activateAds, archiveAds, setAdsBudget, updateAds, duplicateAds, createAdsLookalike, promotePost, createAdsCampaign, createAd } from './commands/ads';
 import { authLogin, authLogout, authStatus } from './commands/auth';
+
 import type { Argv } from 'yargs';
+
+// --from and --to of the ads commands that read a date range
+const adsRange = (yargs: Argv) =>
+  yargs
+    .positional('account', {
+      describe: 'Ad account ID from ads:accounts',
+      type: 'string',
+    })
+    .option('from', {
+      describe: "First day, YYYY-MM-DD, in the ad account's timezone",
+      type: 'string',
+      demandOption: true,
+    })
+    .option('to', {
+      describe: 'Last day (included), YYYY-MM-DD, at most 366 days after --from',
+      type: 'string',
+      demandOption: true,
+    });
+
+// What every ads change may carry
+const adsProposal = (yargs: Argv) =>
+  yargs
+    .option('reason', {
+      describe: 'Why, in one sentence, for whoever approves it',
+      type: 'string',
+    })
+    .option('idempotency-key', {
+      describe: 'The same key returns the same change instead of making a second one',
+      type: 'string',
+    })
+    .option('finding', {
+      describe: 'ID of the ads:check finding this change answers',
+      type: 'string',
+    })
+    .option('undo', {
+      describe: 'ID of the applied change this one takes back',
+      type: 'string',
+    });
+
+// --level and --id of the ads commands that change a campaign, ad set or ad
+const adsTarget = (
+  yargs: Argv,
+  many: boolean,
+  levels = ['CAMPAIGN', 'ADSET', 'AD'],
+  optional = false
+) =>
+  adsProposal(
+    yargs.positional('account', {
+      describe: 'Ad account ID from ads:accounts',
+      type: 'string',
+    })
+  )
+    .option('level', {
+      alias: 'l',
+      describe: 'What the ID is',
+      type: 'string',
+      choices: levels,
+      demandOption: !optional,
+    })
+    .option('id', {
+      describe: many
+        ? 'ID from ads:campaigns (can be used multiple times, up to 50)'
+        : 'ID from ads:campaigns',
+      type: 'string',
+      demandOption: !optional,
+    });
+
+// The ads commands whose body comes from a JSON file
+const adsJson = (yargs: Argv) =>
+  yargs
+    .positional('account', {
+      describe: 'Ad account ID from ads:accounts',
+      type: 'string',
+    })
+    .option('json', {
+      alias: 'j',
+      describe: 'Path to JSON file with the body',
+      type: 'string',
+      demandOption: true,
+    });
 
 yargs(hideBin(process.argv))
   .scriptName('postiz')
@@ -795,6 +877,434 @@ yargs(hideBin(process.argv))
         .example('$0 automations:delete automation-123', 'Delete an automation');
     },
     deleteAutomation as any
+  )
+  .command(
+    'ads:accounts',
+    'List the ad accounts managed in Postiz and the ad networks that can be connected',
+    {},
+    listAdAccounts as any
+  )
+  .command(
+    'ads:connect <network>',
+    'Get a URL to connect an ad network (the user opens it in a browser signed in to Postiz)',
+    (yargs: Argv) => {
+      return yargs
+        .positional('network', {
+          describe: 'Ad network identifier from the "networks" of ads:accounts (for example meta)',
+          type: 'string',
+        })
+        .example('$0 ads:connect meta', 'Get the URL to connect Meta ad accounts');
+    },
+    getAdsConnectUrl as any
+  )
+  .command(
+    'ads:capabilities <account>',
+    'What an ad account supports (goals, targeting, budgets, declarations), the identities its ads can run as, its lead forms and conversion events',
+    (yargs: Argv) => {
+      return yargs
+        .positional('account', {
+          describe: 'Ad account ID from ads:accounts',
+          type: 'string',
+        })
+        .example('$0 ads:capabilities account-123', 'Read it before promoting a post or creating a campaign');
+    },
+    getAdsCapabilities as any
+  )
+  .command(
+    'ads:results <account>',
+    'Ads results (spend, impressions, clicks, results, cost per result, ROAS) in total and per day',
+    (yargs: Argv) => {
+      return adsRange(yargs)
+        .option('level', {
+          describe: 'With --entity: read one campaign, ad set or ad',
+          type: 'string',
+          choices: ['CAMPAIGN', 'ADSET', 'AD'],
+        })
+        .option('entity', {
+          describe: 'ID of the campaign, ad set or ad (from ads:campaigns), with --level',
+          type: 'string',
+        })
+        .option('breakdown', {
+          describe: 'Split the numbers by this',
+          type: 'string',
+          choices: ['AGE', 'GENDER', 'COUNTRY', 'REGION', 'PLACEMENT', 'DEVICE', 'PLATFORM'],
+        })
+        .option('increment', {
+          describe: 'Rows per day (default) or per week',
+          type: 'string',
+          choices: ['day', 'week'],
+        })
+        .example(
+          '$0 ads:results account-123 --from 2027-01-01 --to 2027-01-31',
+          'Results of the whole ad account'
+        )
+        .example(
+          '$0 ads:results account-123 --from 2027-01-01 --to 2027-01-31 --level CAMPAIGN --entity 1234567890 --breakdown COUNTRY',
+          'One campaign, split by country'
+        );
+    },
+    getAdsResults as any
+  )
+  .command(
+    'ads:check <account>',
+    'Account check: the problems found (spend without results, rejected ads, pacing...) and the changes that answer them',
+    (yargs: Argv) => {
+      return adsRange(yargs).example(
+        '$0 ads:check account-123 --from 2027-01-01 --to 2027-01-31',
+        'Check an ad account'
+      );
+    },
+    getAdsCheck as any
+  )
+  .command(
+    'ads:campaigns <account>',
+    'List campaigns, ad sets or ads with their status, delivery, budget and numbers, a page at a time',
+    (yargs: Argv) => {
+      return adsRange(yargs)
+        .option('level', {
+          describe: 'CAMPAIGN (default), ADSET or AD',
+          type: 'string',
+          choices: ['CAMPAIGN', 'ADSET', 'AD'],
+        })
+        .option('parent', {
+          describe: 'With ADSET: a campaign ID; with AD: an ad set ID. Without it: the whole ad account',
+          type: 'string',
+        })
+        .option('status', {
+          describe: 'NOT_ARCHIVED (default), ACTIVE, PAUSED or ALL',
+          type: 'string',
+          choices: ['ACTIVE', 'PAUSED', 'NOT_ARCHIVED', 'ALL'],
+        })
+        .option('sort', {
+          describe: 'spend (default), largest first',
+          type: 'string',
+          choices: ['spend', 'results', 'costPerResult', 'ctr', 'cpc', 'name'],
+        })
+        .option('limit', {
+          describe: 'How many per page (default 25, up to 100)',
+          type: 'number',
+        })
+        .option('cursor', {
+          describe: 'nextCursor of the previous page',
+          type: 'string',
+        })
+        .option('creative', {
+          describe: "Add what each ad shows: text, headline, button, link and a thumbnail URL",
+          type: 'boolean',
+        })
+        .example(
+          '$0 ads:campaigns account-123 --from 2027-01-01 --to 2027-01-31',
+          'List the campaigns'
+        )
+        .example(
+          '$0 ads:campaigns account-123 --from 2027-01-01 --to 2027-01-31 --level ADSET --parent 1234567890',
+          'List the ad sets of a campaign'
+        );
+    },
+    listAdsCampaigns as any
+  )
+  .command(
+    'ads:targeting <account>',
+    'Search the locations, interests or saved audiences an ad can target',
+    (yargs: Argv) => {
+      return yargs
+        .positional('account', {
+          describe: 'Ad account ID from ads:accounts',
+          type: 'string',
+        })
+        .option('type', {
+          alias: 't',
+          describe: 'What to search',
+          type: 'string',
+          choices: ['location', 'interest', 'audience'],
+          demandOption: true,
+        })
+        .option('query', {
+          alias: 'q',
+          describe: 'What to search, at least 2 characters (for audiences it can be left out: all of them)',
+          type: 'string',
+        })
+        .example('$0 ads:targeting account-123 -t location -q Germany', 'Find a location')
+        .example('$0 ads:targeting account-123 -t audience', 'List the saved audiences');
+    },
+    searchAdsTargeting as any
+  )
+  .command(
+    'ads:limit <account>',
+    'Show the spend limit and goals of an ad account (only an admin changes it, in Postiz)',
+    (yargs: Argv) => {
+      return yargs
+        .positional('account', {
+          describe: 'Ad account ID from ads:accounts',
+          type: 'string',
+        })
+        .example('$0 ads:limit account-123', 'Read it before proposing a spending change');
+    },
+    getAdsSpendLimit as any
+  )
+  .command(
+    'ads:history <account>',
+    'What changed on the ad network itself (by anyone, in any tool), where the network shares it',
+    (yargs: Argv) => {
+      return adsRange(yargs).example(
+        '$0 ads:history account-123 --from 2027-01-01 --to 2027-01-07',
+        'See what changed last week'
+      );
+    },
+    getAdsHistory as any
+  )
+  .command(
+    'ads:changes',
+    'List the changes made to ads through Postiz (proposed, applied, rejected...), newest first',
+    (yargs: Argv) => {
+      return yargs
+        .option('account', {
+          describe: "Only this ad account's changes",
+          type: 'string',
+        })
+        .option('status', {
+          describe: 'open (still on their way), closed or all (default)',
+          type: 'string',
+          choices: ['open', 'closed', 'all'],
+        })
+        .option('actor', {
+          describe: 'Only the changes agents, or people, asked for',
+          type: 'string',
+          choices: ['agent', 'person'],
+        })
+        .option('action', {
+          describe: 'Only this kind of change',
+          type: 'string',
+          choices: ['PAUSE', 'ACTIVATE', 'SET_BUDGET', 'ARCHIVE', 'BOOST_POST', 'CREATE_CAMPAIGN', 'CREATE_AD', 'DUPLICATE', 'UPDATE', 'CREATE_AUDIENCE'],
+        })
+        .option('risk', {
+          describe: 'Only this risk class',
+          type: 'string',
+          choices: ['REDUCES_SPEND', 'NO_SPEND', 'ADDS_SPEND', 'DESTRUCTIVE'],
+        })
+        .option('group', {
+          describe: 'Only the changes proposed together (groupId)',
+          type: 'string',
+        })
+        .option('from', {
+          describe: 'Created on or after this day, YYYY-MM-DD (UTC)',
+          type: 'string',
+        })
+        .option('to', {
+          describe: 'Created on or before this day, YYYY-MM-DD (UTC)',
+          type: 'string',
+        })
+        .option('limit', {
+          describe: 'How many (default 100, up to 500)',
+          type: 'number',
+        })
+        .option('before', {
+          describe: 'nextCursor of the previous page',
+          type: 'string',
+        })
+        .example('$0 ads:changes --status open', 'The changes waiting or in progress');
+    },
+    listAdsChanges as any
+  )
+  .command(
+    'ads:change <id>',
+    'Get one ad change with its details and what the ad network created',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Change ID',
+          type: 'string',
+        })
+        .example('$0 ads:change change-123', 'Follow a change');
+    },
+    getAdsChange as any
+  )
+  .command(
+    'ads:pause <account>',
+    'Pause a campaign, ad set or ad (several --id are sent together)',
+    (yargs: Argv) => {
+      return adsTarget(yargs, true).example(
+        '$0 ads:pause account-123 --level CAMPAIGN --id 1234567890',
+        'Pause a campaign'
+      );
+    },
+    pauseAds as any
+  )
+  .command(
+    'ads:activate <account>',
+    'Turn on a campaign, ad set or ad (it starts spending, so it may wait for an admin to approve it in Postiz)',
+    (yargs: Argv) => {
+      return adsTarget(yargs, true).example(
+        '$0 ads:activate account-123 --level ADSET --id 1234567890 --reason "Creative approved"',
+        'Turn on an ad set'
+      );
+    },
+    activateAds as any
+  )
+  .command(
+    'ads:archive <account>',
+    'Archive (or, where the network has no archive, delete) a campaign, ad set or ad. It always waits for an admin to approve it',
+    (yargs: Argv) => {
+      return adsTarget(yargs, false).example(
+        '$0 ads:archive account-123 --level AD --id 1234567890',
+        'Archive an ad'
+      );
+    },
+    archiveAds as any
+  )
+  .command(
+    'ads:budget <account>',
+    'Change the budget of a campaign or ad set',
+    (yargs: Argv) => {
+      return adsTarget(yargs, false, ['CAMPAIGN', 'ADSET'])
+        .option('type', {
+          alias: 't',
+          describe: 'Budget type',
+          type: 'string',
+          choices: ['daily', 'lifetime'],
+          demandOption: true,
+        })
+        .option('amount', {
+          alias: 'a',
+          describe: "The new budget in the ad account's currency, main units (10.5 is $10.50)",
+          type: 'number',
+          demandOption: true,
+        })
+        .option('current', {
+          describe: 'The budget the amount was worked out from: refused when the budget is another one now',
+          type: 'number',
+        })
+        .example(
+          '$0 ads:budget account-123 --level CAMPAIGN --id 1234567890 -t daily -a 25',
+          'Set a daily budget of 25'
+        );
+    },
+    setAdsBudget as any
+  )
+  .command(
+    'ads:update <account>',
+    'Rename a campaign, ad set or ad, or change or remove its end date',
+    (yargs: Argv) => {
+      return adsTarget(yargs, false, undefined, true)
+        .option('name', {
+          alias: 'n',
+          describe: 'New name',
+          type: 'string',
+        })
+        .option('end', {
+          describe: 'New end date, ISO 8601',
+          type: 'string',
+        })
+        .option('remove-end', {
+          describe: 'Remove the end date',
+          type: 'boolean',
+        })
+        .option('json', {
+          alias: 'j',
+          describe: 'Path to JSON file with the full body (needed for excludeLocations)',
+          type: 'string',
+        })
+        .check((argv) => {
+          if (!argv.json && (!argv.level || !argv.id)) {
+            throw new Error('--level and --id are required when not using --json');
+          }
+          return true;
+        })
+        .example(
+          '$0 ads:update account-123 --level CAMPAIGN --id 1234567890 --end "2027-02-01T00:00:00Z"',
+          'End a campaign on a date'
+        );
+    },
+    updateAds as any
+  )
+  .command(
+    'ads:duplicate <account>',
+    'Make a paused copy of a campaign, ad set or ad',
+    (yargs: Argv) => {
+      return adsTarget(yargs, false)
+        .option('name', {
+          alias: 'n',
+          describe: 'Name of the copy',
+          type: 'string',
+          demandOption: true,
+        })
+        .example(
+          '$0 ads:duplicate account-123 --level CAMPAIGN --id 1234567890 -n "Spring sale (copy)"',
+          'Copy a campaign'
+        );
+    },
+    duplicateAds as any
+  )
+  .command(
+    'ads:lookalike <account>',
+    'Create a lookalike of a saved audience in one country',
+    (yargs: Argv) => {
+      return adsProposal(
+        yargs.positional('account', {
+          describe: 'Ad account ID from ads:accounts',
+          type: 'string',
+        })
+      )
+        .option('name', {
+          alias: 'n',
+          describe: 'Name of the new audience',
+          type: 'string',
+          demandOption: true,
+        })
+        .option('source', {
+          describe: 'ID of the saved audience to copy (from ads:targeting -t audience)',
+          type: 'string',
+          demandOption: true,
+        })
+        .option('country', {
+          describe: 'Two-letter country code (US, DE...)',
+          type: 'string',
+          demandOption: true,
+        })
+        .option('percent', {
+          describe: 'Size, 1 (closest to the source) to 10',
+          type: 'number',
+          demandOption: true,
+        })
+        .example(
+          '$0 ads:lookalike account-123 -n "Buyers lookalike US 1%" --source 1234567890 --country US --percent 1',
+          'Create a lookalike audience'
+        );
+    },
+    createAdsLookalike as any
+  )
+  .command(
+    'ads:promote <account>',
+    'Promote a Postiz post (published or scheduled) as an ad',
+    (yargs: Argv) => {
+      return adsJson(yargs).example(
+        '$0 ads:promote account-123 --json ./promote.json',
+        'Promote a post with the body from a JSON file'
+      );
+    },
+    promotePost as any
+  )
+  .command(
+    'ads:campaign <account>',
+    'Create a campaign with its ad set and first ad',
+    (yargs: Argv) => {
+      return adsJson(yargs).example(
+        '$0 ads:campaign account-123 --json ./campaign.json',
+        'Create a campaign with the body from a JSON file'
+      );
+    },
+    createAdsCampaign as any
+  )
+  .command(
+    'ads:ad <account>',
+    'Add a new ad to an existing ad set (it keeps its budget, schedule and audience)',
+    (yargs: Argv) => {
+      return adsJson(yargs).example(
+        '$0 ads:ad account-123 --json ./ad.json',
+        'Add an ad with the body from a JSON file'
+      );
+    },
+    createAd as any
   )
   .command(
     'auth:login',

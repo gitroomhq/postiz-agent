@@ -539,6 +539,109 @@ postiz posts:automation-results <post-id>
 
 Automations need a plan that includes them (`402` otherwise) and use its monthly automation runs: one run is one person answered on one post. A channel connected before automations existed has to be reconnected in the Postiz dashboard to grant the messaging permissions; until then nothing is sent from it.
 
+### Ads
+
+The ads manager runs ads on the user's own ad accounts (Meta and the other networks turned on for the Postiz instance). The ad network charges the ad account directly, Postiz takes no fee on ad spend. The commands need ads to be turned on for the workspace and an ad account connected in Postiz.
+
+```bash
+# 1. The ad accounts (their "id" is <account> below) and the networks that can be connected
+postiz ads:accounts
+postiz ads:connect meta                      # a URL the user opens in a browser signed in to Postiz
+
+# 2. Read
+postiz ads:capabilities <account>            # goals, targeting, budgets, identities, lead forms
+postiz ads:results <account> --from 2027-01-01 --to 2027-01-31
+postiz ads:results <account> --from 2027-01-01 --to 2027-01-31 --level CAMPAIGN --entity <campaign-id> --breakdown COUNTRY
+postiz ads:check <account> --from 2027-01-01 --to 2027-01-31      # problems found and the changes that answer them
+postiz ads:campaigns <account> --from 2027-01-01 --to 2027-01-31  # campaigns with status, budget and numbers
+postiz ads:campaigns <account> --from 2027-01-01 --to 2027-01-31 --level ADSET --parent <campaign-id>
+postiz ads:targeting <account> -t location -q "Germany"
+postiz ads:limit <account>                   # the spend limit an admin set
+postiz ads:history <account> --from 2027-01-01 --to 2027-01-07    # what changed on the network itself
+
+# 3. Change what runs
+postiz ads:pause <account> --level CAMPAIGN --id <campaign-id>
+postiz ads:activate <account> --level ADSET --id <ad-set-id> --reason "Creative approved"
+postiz ads:budget <account> --level CAMPAIGN --id <campaign-id> -t daily -a 25
+postiz ads:update <account> --level CAMPAIGN --id <campaign-id> --end "2027-02-01T00:00:00Z"
+postiz ads:duplicate <account> --level CAMPAIGN --id <campaign-id> -n "Spring sale (copy)"
+postiz ads:archive <account> --level AD --id <ad-id>
+postiz ads:lookalike <account> -n "Buyers lookalike US 1%" --source <audience-id> --country US --percent 1
+
+# 4. Create (the body comes from a JSON file)
+postiz ads:promote <account> --json ./promote.json     # promote a Postiz post
+postiz ads:campaign <account> --json ./campaign.json   # a new campaign with its ad set and first ad
+postiz ads:ad <account> --json ./ad.json               # a new ad in an existing ad set
+
+# 5. Follow the changes
+postiz ads:changes --status open
+postiz ads:change <change-id>
+```
+
+**promote.json** (`ads:promote`)
+```json
+{
+  "postId": "<postiz-post-id>",
+  "name": "Promote: spring sale post",
+  "goal": "ENGAGEMENT",
+  "budget": { "type": "DAILY", "amount": 10 },
+  "schedule": { "startTime": "2027-02-01T00:00:00Z", "endTime": "2027-02-08T00:00:00Z" },
+  "targeting": {
+    "locations": [{ "id": "US", "name": "United States", "type": "country" }],
+    "ageMin": 18,
+    "ageMax": 45
+  },
+  "activate": false,
+  "reason": "The post did well organically"
+}
+```
+
+**campaign.json** (`ads:campaign`)
+```json
+{
+  "name": "Spring sale",
+  "goal": "TRAFFIC",
+  "budget": { "type": "DAILY", "amount": 25 },
+  "schedule": { "startTime": "2027-02-01T00:00:00Z" },
+  "targeting": {
+    "locations": [{ "id": "US", "name": "United States", "type": "country" }]
+  },
+  "creative": {
+    "identityId": "<identity id from ads:capabilities>",
+    "text": "20% off everything this week",
+    "headline": "Spring sale",
+    "link": "https://example.com/sale",
+    "callToAction": "SHOP_NOW",
+    "media": ["<media id from media:list>"]
+  },
+  "activate": false
+}
+```
+
+**ad.json** (`ads:ad`)
+```json
+{
+  "name": "Spring sale - video",
+  "adSetId": "<ad set id from ads:campaigns --level ADSET>",
+  "creative": {
+    "identityId": "<identity id from ads:capabilities>",
+    "text": "20% off everything this week",
+    "link": "https://example.com/sale",
+    "media": ["<media id from media:list>"]
+  },
+  "activate": false
+}
+```
+
+- Every change is a **proposal**. The result has a `status`: `APPLIED`/`APPROVED`/`APPLYING` means it is on its way or done, `PROPOSED` means it waits for an admin to approve it in Postiz and comes with an `approvalUrl` to give the user, `WAITING_FOR_POST` means a promotion waits for its scheduled post to be published. Nothing can be approved or rejected from the CLI.
+- Pausing, lowering a budget, an earlier end date, a new name, a copy and a lookalike spend nothing more and are applied right away. Turning on, raising a budget, a later end date and anything created with `"activate": true` add spend: they are applied right away only when the ad account's spend limit lets agents apply them (`ads:limit`), otherwise they wait for an admin. `ads:archive` always waits for an admin, and where the network deletes instead of archiving it can not be undone.
+- A change over the spend limit is refused with `OVER_LIMIT`, and what an admin protected with `PROTECTED`. Errors come as `{ message, code, retryable, validValues }`: `RATE_LIMITED` and `UNAVAILABLE` can be tried again later, `TOKEN_EXPIRED` means the user connects the ad network again in Postiz, and `ADS_DISABLED` (404) means ads are not turned on for the workspace.
+- Money is in the ad account's currency, in main units (`10.5` is $10.50), and days are in the ad account's timezone. Numbers can be up to 15 minutes old (`fetchedAt`).
+- `--idempotency-key` returns the change the same key already made instead of a second one: use one per change, and reuse it only to retry the same request.
+- `--finding` takes the `id` of an `ads:check` finding the change answers, and `--undo` the id of an applied change to take back.
+- Use the targeting options exactly as `ads:targeting` returns them (`id`, `name`, `type`), the goals, calls to action and declarations from `ads:capabilities`, and media ids from `media:list`.
+- Lead forms are returned with their name and how many people filled them, never with what people wrote.
+
 ---
 
 ## Platform-Specific Features
@@ -837,6 +940,18 @@ The CLI interacts with these Postiz API endpoints:
 | `/public/v1/automations/:id` | DELETE | Delete an automation |
 | `/public/v1/posts/:id/automation` | GET | The automation of a post and the comments it handled |
 | `/public/v1/posts/:id/automation` | PUT | Set or remove the automation of a post |
+| `/public/v1/ads/accounts` | GET | List ad accounts and the networks that can be connected |
+| `/public/v1/ads/networks/:network/url` | GET | URL to connect an ad network |
+| `/public/v1/ads/accounts/:id/capabilities` | GET | What an ad account supports, its identities, lead forms and conversion events |
+| `/public/v1/ads/accounts/:id/results` | GET | Ads results over a date range |
+| `/public/v1/ads/accounts/:id/check` | GET | Account check |
+| `/public/v1/ads/accounts/:id/campaigns` | GET | List campaigns, ad sets or ads |
+| `/public/v1/ads/accounts/:id/targeting` | GET | Search locations, interests and saved audiences |
+| `/public/v1/ads/accounts/:id/limit` | GET | Spend limit of an ad account |
+| `/public/v1/ads/accounts/:id/history` | GET | Changes made on the ad network itself |
+| `/public/v1/ads/accounts/:id/changes/:kind` | POST | Propose a change (`status`, `batch-status`, `budget`, `update`, `duplicate`, `lookalike`, `boost`, `campaign`, `ad`) |
+| `/public/v1/ads/changes` | GET | List ad changes |
+| `/public/v1/ads/changes/:id` | GET | Get an ad change |
 
 ---
 
@@ -965,6 +1080,27 @@ postiz automations:activate <id>                  # Turn on
 postiz automations:delete <id>                    # Delete
 postiz posts:automation <id> -a "<automation-id>" # Set the automation of a post (-a "" removes it)
 postiz posts:automation-results <id>              # Comments the automation handled on a post
+
+# Ads
+postiz ads:accounts                               # Ad accounts and the networks that can be connected
+postiz ads:connect <network>                      # URL to connect an ad network
+postiz ads:capabilities <account>                 # What the ad account supports
+postiz ads:results <account> --from <day> --to <day>    # Spend, clicks, results, ROAS
+postiz ads:check <account> --from <day> --to <day>      # Problems found and suggested changes
+postiz ads:campaigns <account> --from <day> --to <day>  # Campaigns (--level ADSET|AD --parent <id>)
+postiz ads:targeting <account> -t location -q "text"    # Locations, interests, audiences
+postiz ads:limit <account>                        # Spend limit
+postiz ads:history <account> --from <day> --to <day>    # Changes made on the network itself
+postiz ads:pause <account> -l CAMPAIGN --id <id>  # Pause (ads:activate turns on, ads:archive archives)
+postiz ads:budget <account> -l CAMPAIGN --id <id> -t daily -a 25   # Change a budget
+postiz ads:update <account> -l CAMPAIGN --id <id> -n "name"        # Rename, --end, --remove-end
+postiz ads:duplicate <account> -l CAMPAIGN --id <id> -n "name"     # Paused copy
+postiz ads:lookalike <account> -n "name" --source <id> --country US --percent 1
+postiz ads:promote <account> --json file.json     # Promote a post
+postiz ads:campaign <account> --json file.json    # New campaign
+postiz ads:ad <account> --json file.json          # New ad in an existing ad set
+postiz ads:changes --status open                  # Changes waiting or in progress
+postiz ads:change <id>                            # One change
 
 # Analytics
 postiz analytics:platform <id>                    # Platform analytics (7 days)

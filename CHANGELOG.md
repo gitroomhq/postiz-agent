@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.42] - 2027-01-02
+
+### Added
+- Ads manager commands (require the matching Postiz API release, ads turned on for the workspace and a connected ad account): `ads:accounts`, `ads:connect <network>`, `ads:capabilities`, `ads:results`, `ads:check`, `ads:campaigns`, `ads:targeting`, `ads:limit`, `ads:history`, `ads:changes` and `ads:change <id>` read; `ads:pause`, `ads:activate`, `ads:archive`, `ads:budget`, `ads:update`, `ads:duplicate` and `ads:lookalike` change what runs; `ads:promote`, `ads:campaign` and `ads:ad` create from a JSON file.
+- Every ads change is a proposal: what adds spend may wait for an admin to approve it in Postiz (status `PROPOSED` with an `approvalUrl`).
+
 ## [2.0.41] - 2027-01-02
 
 ### Added

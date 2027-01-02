@@ -316,4 +316,96 @@ export class PostizAPI {
       method: 'DELETE',
     });
   }
+
+  private query(params: Record<string, any> = {}) {
+    const query = new URLSearchParams(
+      Object.entries(params).map(
+        ([key, value]): [string, string] => [key, String(value)]
+      )
+    ).toString();
+    return query ? `?${query}` : '';
+  }
+
+  async listAdAccounts() {
+    return this.request('/public/v1/ads/accounts', {
+      method: 'GET',
+    });
+  }
+
+  async getAdsConnectUrl(network: string) {
+    return this.request(`/public/v1/ads/networks/${network}/url`, {
+      method: 'GET',
+    });
+  }
+
+  async getAdsCapabilities(accountId: string) {
+    return this.request(`/public/v1/ads/accounts/${accountId}/capabilities`, {
+      method: 'GET',
+    });
+  }
+
+  async getAdsResults(accountId: string, params: Record<string, any>) {
+    return this.request(
+      `/public/v1/ads/accounts/${accountId}/results${this.query(params)}`,
+      { method: 'GET' }
+    );
+  }
+
+  async getAdsCheck(accountId: string, params: Record<string, any>) {
+    return this.request(
+      `/public/v1/ads/accounts/${accountId}/check${this.query(params)}`,
+      { method: 'GET' }
+    );
+  }
+
+  async listAdsCampaigns(accountId: string, params: Record<string, any>) {
+    return this.request(
+      `/public/v1/ads/accounts/${accountId}/campaigns${this.query(params)}`,
+      { method: 'GET' }
+    );
+  }
+
+  async searchAdsTargeting(accountId: string, params: Record<string, any>) {
+    return this.request(
+      `/public/v1/ads/accounts/${accountId}/targeting${this.query(params)}`,
+      { method: 'GET' }
+    );
+  }
+
+  async getAdsSpendLimit(accountId: string) {
+    return this.request(`/public/v1/ads/accounts/${accountId}/limit`, {
+      method: 'GET',
+    });
+  }
+
+  async getAdsHistory(accountId: string, params: Record<string, any>) {
+    return this.request(
+      `/public/v1/ads/accounts/${accountId}/history${this.query(params)}`,
+      { method: 'GET' }
+    );
+  }
+
+  async listAdsChanges(params: Record<string, any> = {}) {
+    return this.request(`/public/v1/ads/changes${this.query(params)}`, {
+      method: 'GET',
+    });
+  }
+
+  async getAdsChange(id: string) {
+    return this.request(`/public/v1/ads/changes/${id}`, {
+      method: 'GET',
+    });
+  }
+
+  // kind: status, batch-status, budget, update, duplicate, lookalike, boost,
+  // campaign or ad
+  async proposeAdsChange(accountId: string, kind: string, data: any) {
+    return this.request(
+      `/public/v1/ads/accounts/${accountId}/changes/${kind}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    );
+  }
 }
