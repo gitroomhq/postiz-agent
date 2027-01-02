@@ -192,6 +192,19 @@ export class PostizAPI {
     });
   }
 
+  async getPostAutomation(postId: string) {
+    return this.request(`/public/v1/posts/${postId}/automation`, {
+      method: 'GET',
+    });
+  }
+
+  async updatePostAutomation(postId: string, automationId: string | null) {
+    return this.request(`/public/v1/posts/${postId}/automation`, {
+      method: 'PUT',
+      body: JSON.stringify({ automationId }),
+    });
+  }
+
   async getAnalytics(integrationId: string, date: string) {
     return this.request(`/public/v1/analytics/${integrationId}?date=${encodeURIComponent(date)}`, {
       method: 'GET',
@@ -256,6 +269,51 @@ export class PostizAPI {
   async getClipping(id: string) {
     return this.request(`/public/v1/clipping/${id}`, {
       method: 'GET',
+    });
+  }
+
+  async listAutomationTypes() {
+    return this.request('/public/v1/automations/types', {
+      method: 'GET',
+    });
+  }
+
+  async listAutomations() {
+    return this.request('/public/v1/automations', {
+      method: 'GET',
+    });
+  }
+
+  async getAutomation(id: string) {
+    return this.request(`/public/v1/automations/${id}`, {
+      method: 'GET',
+    });
+  }
+
+  async createAutomation(data: any) {
+    return this.request('/public/v1/automations', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAutomation(id: string, data: any) {
+    return this.request(`/public/v1/automations/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async changeAutomationActivation(id: string, status: boolean) {
+    return this.request(`/public/v1/automations/${id}/activate`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  async deleteAutomation(id: string) {
+    return this.request(`/public/v1/automations/${id}`, {
+      method: 'DELETE',
     });
   }
 }

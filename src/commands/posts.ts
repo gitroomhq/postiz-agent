@@ -135,6 +135,7 @@ export async function createPost(args: any) {
         integration: { id: integrationId },
         value: values,
         settings: settings,
+        ...(args.automation ? { automationId: args.automation } : {}),
       })),
     };
   }
@@ -285,6 +286,57 @@ export async function updatePostAttachments(args: any) {
     return result;
   } catch (error: any) {
     console.error('❌ Failed to update post attachments:', error.message);
+    process.exit(1);
+  }
+}
+
+export async function updatePostAutomation(args: any) {
+  const config = getConfig();
+  const api = new PostizAPI(config);
+
+  if (!args.id) {
+    console.error('❌ Post ID is required');
+    process.exit(1);
+  }
+
+  if (typeof args.automation !== 'string') {
+    console.error('❌ Pass --automation once, with the automation ID (an empty string removes the automation of the post)');
+    process.exit(1);
+  }
+
+  const automationId = args.automation.trim() || null;
+
+  try {
+    const result = await api.updatePostAutomation(args.id, automationId);
+    console.log(
+      automationId
+        ? `✅ Post ${args.id} automation set to ${automationId}`
+        : `✅ Post ${args.id} automation removed`
+    );
+    console.log(JSON.stringify(result, null, 2));
+    return result;
+  } catch (error: any) {
+    console.error('❌ Failed to update post automation:', error.message);
+    process.exit(1);
+  }
+}
+
+export async function getPostAutomation(args: any) {
+  const config = getConfig();
+  const api = new PostizAPI(config);
+
+  if (!args.id) {
+    console.error('❌ Post ID is required');
+    process.exit(1);
+  }
+
+  try {
+    const result = await api.getPostAutomation(args.id);
+    console.log(`🤖 Automation results of post: ${args.id}`);
+    console.log(JSON.stringify(result, null, 2));
+    return result;
+  } catch (error: any) {
+    console.error('❌ Failed to get post automation results:', error.message);
     process.exit(1);
   }
 }

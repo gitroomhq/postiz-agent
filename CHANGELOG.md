@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.41] - 2027-01-02
+
+### Added
+- Comment automations, which answer the people who comment on a post with a public reply, a private message or both (requires the matching Postiz API release): `automations:types`, `automations:list`, `automations:get <id>`, `automations:create`, `automations:update <id>` (only what you pass changes), `automations:pause <id>`, `automations:activate <id>` and `automations:delete <id>`.
+- `posts:automation <id> -a <automation-id>` sets the automation of a post (`-a ""` removes it) and `posts:automation-results <id>` shows the last 50 comments it handled.
+- `posts:create -a <automation-id>` creates the post with an automation.
+
 ## [2.0.39] - 2026-12-28
 
 ### Changed

@@ -1,10 +1,11 @@
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
-import { createPost, listPosts, deletePost, getMissingContent, connectPost, changePostStatus, updatePostSettings, updatePostAttachments } from './commands/posts';
+import { createPost, listPosts, deletePost, getMissingContent, connectPost, changePostStatus, updatePostSettings, updatePostAttachments, updatePostAutomation, getPostAutomation } from './commands/posts';
 import { listIntegrations, listGroups, getIntegrationSettings, triggerIntegrationTool } from './commands/integrations';
 import { getAnalytics, getPostAnalytics } from './commands/analytics';
 import { uploadFile, listMedia, getMediaStatus } from './commands/upload';
 import { createClipping, listClippings, getClipping } from './commands/clipping';
+import { listAutomationTypes, listAutomations, getAutomation, createAutomation, updateAutomation, activateAutomation, pauseAutomation, deleteAutomation } from './commands/automations';
 import { authLogin, authLogout, authStatus } from './commands/auth';
 import type { Argv } from 'yargs';
 
@@ -67,6 +68,11 @@ yargs(hideBin(process.argv))
           describe: 'Platform-specific settings as JSON string',
           type: 'string',
         })
+        .option('automation', {
+          alias: 'a',
+          describe: 'ID of a comment automation to run on the post (from automations:list, must be of the same platform as the channel)',
+          type: 'string',
+        })
         .check((argv) => {
           if (!argv.json && !argv.content) {
             throw new Error('Either --content or --json is required');
@@ -106,6 +112,10 @@ yargs(hideBin(process.argv))
         .example(
           '$0 posts:create -c "Thread 1/3" -c "Thread 2/3" -c "Thread 3/3" -d 5 -s "2024-12-31T12:00:00Z" -i "twitter-123"',
           'Twitter thread with 5 minute delay'
+        )
+        .example(
+          '$0 posts:create -c "Comment GUIDE to get the link" -s "2024-12-31T12:00:00Z" -a "automation-123" -i "instagram-123"',
+          'Post with a comment automation'
         )
         .example(
           '$0 posts:create --json ./post.json',
@@ -274,6 +284,49 @@ yargs(hideBin(process.argv))
         );
     },
     updatePostAttachments as any
+  )
+  .command(
+    'posts:automation <id>',
+    'Set or remove the comment automation of a post',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Post ID',
+          type: 'string',
+        })
+        .option('automation', {
+          alias: 'a',
+          describe: 'Automation ID (from automations:list, must be of the same platform as the post); pass an empty string to remove the automation of the post',
+          type: 'string',
+          demandOption: true,
+          nargs: 1,
+        })
+        .example(
+          '$0 posts:automation post-123 -a "automation-123"',
+          'Run an automation on the comments of a post'
+        )
+        .example(
+          '$0 posts:automation post-123 -a ""',
+          'Remove the automation of a post'
+        );
+    },
+    updatePostAutomation as any
+  )
+  .command(
+    'posts:automation-results <id>',
+    'Show the automation of a post and the last 50 comments it handled',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Post ID',
+          type: 'string',
+        })
+        .example(
+          '$0 posts:automation-results post-123',
+          'See who the automation answered on a post'
+        );
+    },
+    getPostAutomation as any
   )
   .command(
     'posts:connect <id>',
@@ -544,6 +597,204 @@ yargs(hideBin(process.argv))
         );
     },
     getClipping as any
+  )
+  .command(
+    'automations:types',
+    'List the platforms that can run comment automations and their actions',
+    {},
+    listAutomationTypes as any
+  )
+  .command(
+    'automations:list',
+    'List all comment automations',
+    {},
+    listAutomations as any
+  )
+  .command(
+    'automations:get <id>',
+    'Get a comment automation',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Automation ID',
+          type: 'string',
+        })
+        .example('$0 automations:get automation-123', 'Get an automation');
+    },
+    getAutomation as any
+  )
+  .command(
+    'automations:create',
+    'Create a comment automation: answer the people who comment with a public reply, a private message, or both',
+    (yargs: Argv) => {
+      return yargs
+        .option('name', {
+          alias: 'n',
+          describe: 'Name of the automation (1-100 characters)',
+          type: 'string',
+        })
+        .option('platform', {
+          alias: 'p',
+          describe: 'Platform identifier from automations:types',
+          type: 'string',
+        })
+        .option('match', {
+          describe: 'Which comments are answered: "any" every comment, "contains" a keyword anywhere in the comment, "word" a keyword as a whole word, "exact" the whole comment is a keyword (default: word)',
+          type: 'string',
+          choices: ['any', 'contains', 'word', 'exact'],
+        })
+        .option('keyword', {
+          alias: 'k',
+          describe: 'Keyword that triggers the automation (can be used multiple times, up to 50; at least one unless --match is "any")',
+          type: 'string',
+        })
+        .option('exclude', {
+          describe: 'A comment with this text is not answered (can be used multiple times, up to 50)',
+          type: 'string',
+        })
+        .option('reply', {
+          describe: 'Public reply text; with several, one is picked at random every time (can be used multiple times, up to 20)',
+          type: 'string',
+        })
+        .option('dm', {
+          describe: 'Private message text; with several, one is picked at random every time (can be used multiple times, up to 20)',
+          type: 'string',
+        })
+        .option('channels', {
+          describe: 'Comma-separated list of integration IDs of the same platform: the automation runs on every post of these channels that has no automation of its own',
+          type: 'string',
+        })
+        .option('paused', {
+          describe: 'Create the automation paused (it is live otherwise)',
+          type: 'boolean',
+        })
+        .option('json', {
+          alias: 'j',
+          describe: 'Path to JSON file with the full automation body',
+          type: 'string',
+        })
+        .check((argv) => {
+          if (!argv.json && !argv.name) {
+            throw new Error('--name is required when not using --json');
+          }
+          if (!argv.json && !argv.platform) {
+            throw new Error('--platform is required when not using --json');
+          }
+          return true;
+        })
+        .example(
+          '$0 automations:create -n "Send the guide" -p instagram -k guide -k link --reply "Sent you a message!" --dm "Here is the guide: https://example.com/guide"',
+          'Reply and send a private message when a comment has the word "guide" or "link"'
+        )
+        .example(
+          '$0 automations:create -n "Thank everyone" -p instagram --match any --reply "Thank you!" --reply "Thanks a lot!" --channels "instagram-123"',
+          'Answer every comment on every post of a channel with one of two replies'
+        )
+        .example(
+          '$0 automations:create --json ./automation.json',
+          'Automation from JSON file'
+        );
+    },
+    createAutomation as any
+  )
+  .command(
+    'automations:update <id>',
+    'Update a comment automation (only what you pass changes)',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Automation ID',
+          type: 'string',
+        })
+        .option('name', {
+          alias: 'n',
+          describe: 'New name of the automation (1-100 characters)',
+          type: 'string',
+        })
+        .option('match', {
+          describe: 'Which comments are answered: "any" every comment, "contains" a keyword anywhere in the comment, "word" a keyword as a whole word, "exact" the whole comment is a keyword',
+          type: 'string',
+          choices: ['any', 'contains', 'word', 'exact'],
+        })
+        .option('keyword', {
+          alias: 'k',
+          describe: 'Keyword that triggers the automation (can be used multiple times, up to 50; at least one unless --match is "any"); an empty string clears the list',
+          type: 'string',
+        })
+        .option('exclude', {
+          describe: 'A comment with this text is not answered (can be used multiple times, up to 50); an empty string clears the list',
+          type: 'string',
+        })
+        .option('reply', {
+          describe: 'Public reply text; with several, one is picked at random every time (can be used multiple times, up to 20); an empty string clears the list',
+          type: 'string',
+        })
+        .option('dm', {
+          describe: 'Private message text; with several, one is picked at random every time (can be used multiple times, up to 20); an empty string clears the list',
+          type: 'string',
+        })
+        .option('channels', {
+          describe: 'Comma-separated list of integration IDs of the same platform: the automation runs on every post of these channels that has no automation of its own; an empty string clears the list',
+          type: 'string',
+        })
+        .option('json', {
+          alias: 'j',
+          describe: 'Path to JSON file with the fields to change (flags win over the file)',
+          type: 'string',
+        })
+        .example(
+          '$0 automations:update automation-123 --dm "Here is the new guide: https://example.com/guide-2"',
+          'Change only the private message'
+        )
+        .example(
+          '$0 automations:update automation-123 --match contains -k guide -k ebook',
+          'Replace the keywords and how they are matched'
+        )
+        .example(
+          '$0 automations:update automation-123 --channels ""',
+          'Run only on the posts the automation is set on'
+        );
+    },
+    updateAutomation as any
+  )
+  .command(
+    'automations:activate <id>',
+    'Turn on a paused comment automation',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Automation ID',
+          type: 'string',
+        })
+        .example('$0 automations:activate automation-123', 'Turn on an automation');
+    },
+    activateAutomation as any
+  )
+  .command(
+    'automations:pause <id>',
+    'Pause a comment automation',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Automation ID',
+          type: 'string',
+        })
+        .example('$0 automations:pause automation-123', 'Pause an automation');
+    },
+    pauseAutomation as any
+  )
+  .command(
+    'automations:delete <id>',
+    'Delete a comment automation',
+    (yargs: Argv) => {
+      return yargs
+        .positional('id', {
+          describe: 'Automation ID to delete',
+          type: 'string',
+        })
+        .example('$0 automations:delete automation-123', 'Delete an automation');
+    },
+    deleteAutomation as any
   )
   .command(
     'auth:login',

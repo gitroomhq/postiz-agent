@@ -260,6 +260,7 @@ postiz posts:create --json post.json
 - `-i, --integrations` - Comma-separated integration IDs (required)
 - `-d, --delay` - Delay between comments in minutes (default: 0)
 - `--settings` - Platform-specific settings as JSON string
+- `-a, --automation` - ID of a comment automation to run on the post (see [Comment Automations](#comment-automations))
 - `-j, --json` - Path to JSON file with full post structure
 - `--shortLink` - Use short links (default: true)
 
@@ -308,6 +309,15 @@ postiz posts:settings <post-id> --settings '{"subreddit":[{"value":{"subreddit":
 ```
 
 Patches a post's settings server-side. The backend **merges** the object — only the keys you pass change, everything else is preserved — so pass a partial object, not the full settings blob. Only **DRAFT/QUEUE** (unpublished) posts can be updated; published posts are rejected. Pass the **main post id**, not a comment id. Do **not** include `__type` — the backend adds it automatically from the integration.
+
+**Set or remove a post's comment automation**
+```bash
+postiz posts:automation <post-id> -a "<automation-id>"
+postiz posts:automation <post-id> -a ""
+postiz posts:automation-results <post-id>
+```
+
+See [Comment Automations](#comment-automations).
 
 ---
 
@@ -452,6 +462,82 @@ postiz clipping:list --page 2
 ```
 
 Clipping uses the clipping minutes of your subscription: one minute for every minute of the source video. Only one clipping runs at a time per account.
+
+---
+
+### Comment Automations
+
+An automation answers the people who comment on a post: with a public reply to the comment, a private message to the commenter, or both. It belongs to one platform. It runs on the posts it is set on, and on every post of the channels passed in `--channels` that has no automation of its own.
+
+**List the platforms that can run automations**
+```bash
+postiz automations:types
+```
+
+Returns `[{ identifier, name, actions: [{ type, title, description, maxLength, linksClickable }] }]`. `identifier` is the value for `--platform`, `type` is `reply` (public reply) or `dm` (private message), and `maxLength` is the limit of each text. An empty list means automations are not turned on for the Postiz instance.
+
+**List, get**
+```bash
+postiz automations:list
+postiz automations:get <automation-id>
+```
+
+Every automation has `id`, `name`, `platform`, `activated`, `channels`, `trigger` (`match`, `keywords`, `exclude`), `reply` and `dm`. `automations:list` adds `createdAt` and `stats` (`sent`, `failed`, `skipped` over the last 30 days).
+
+**Create**
+```bash
+postiz automations:create -n "Send the guide" -p instagram -k guide -k link \
+  --reply "Sent you a message!" --dm "Here is the guide: https://example.com/guide"
+
+postiz automations:create -n "Thank everyone" -p instagram --match any \
+  --reply "Thank you!" --reply "Thanks a lot!" --channels "instagram-id"
+
+postiz automations:create --json ./automation.json
+```
+
+**Options:**
+- `-n, --name` - Name of the automation, 1-100 characters (required)
+- `-p, --platform` - Platform `identifier` from `automations:types` (required, can not be changed later)
+- `--match` - `any` every comment, `contains` a keyword anywhere in the comment, `word` a keyword as a whole word (default), `exact` the whole comment is a keyword
+- `-k, --keyword` - Keyword that triggers the automation (can be used multiple times, up to 50, each up to 100 characters; at least one unless `--match any`)
+- `--exclude` - A comment with this text is not answered (can be used multiple times, up to 50)
+- `--reply` - Public reply text (can be used multiple times, up to 20; one is picked at random every time)
+- `--dm` - Private message text (can be used multiple times, up to 20; one is picked at random every time)
+- `--channels` - Comma-separated list of integration IDs of the same platform (up to 100)
+- `--paused` - Create the automation paused (it is live otherwise)
+- `-j, --json` - Path to JSON file with the full automation body (`name`, `platform`, `trigger`, `reply`, `dm`, `channels`, `activated`)
+
+At least one `--reply` or `--dm` is required. Returns `{"id": "<automation-id>"}`.
+
+**Update**
+```bash
+postiz automations:update <automation-id> --dm "Here is the new guide: https://example.com/guide-2"
+postiz automations:update <automation-id> --match contains -k guide -k ebook
+postiz automations:update <automation-id> --channels ""
+```
+
+Takes the same options as `automations:create`, except `--platform` and `--paused`. Only what you pass changes: the CLI reads the automation and sends it back with your changes. A list option replaces the whole list (pass every keyword, not only the new one), and an empty string clears it (`--reply ""`, `--channels ""`). With `--json`, the file holds only the fields to change.
+
+**Pause, turn on, delete**
+```bash
+postiz automations:pause <automation-id>
+postiz automations:activate <automation-id>
+postiz automations:delete <automation-id>
+```
+
+**Automation of a post**
+```bash
+postiz posts:create -c "Comment GUIDE to get the link" -s "2024-12-31T12:00:00Z" -a "<automation-id>" -i "instagram-id"
+postiz posts:automation <post-id> -a "<automation-id>"
+postiz posts:automation <post-id> -a ""
+postiz posts:automation-results <post-id>
+```
+
+`posts:create -a` sets the automation on every post it creates (in `--json` mode add `automationId` to the items of `posts[]`); an id of another platform than the channel, or of a deleted automation, is ignored and the post is created without an automation. `posts:automation` sets the automation of an existing post, a draft, a scheduled or a published one, and `-a ""` removes it. Pass the **main post id**, not a comment id; a post created for several channels has a separate id per channel. `posts:list` returns the `automationId` of every post.
+
+`posts:automation-results` returns `{ postId, automationId, stats: { queued, sent, failed, skipped }, runs }`: the last 50 comments the automation handled on the post, each with `senderName`, `text`, `status` (`QUEUED`, `SENT`, `FAILED`, `SKIPPED`), `reason`, `replied` (a public reply was sent), `messaged` (a private message was sent) and `createdAt`.
+
+Automations need a plan that includes them (`402` otherwise) and use its monthly automation runs: one run is one person answered on one post. A channel connected before automations existed has to be reconnected in the Postiz dashboard to grant the messaging permissions; until then nothing is sent from it.
 
 ---
 
@@ -742,6 +828,15 @@ The CLI interacts with these Postiz API endpoints:
 | `/public/v1/clipping` | POST | Start clipping a media library video |
 | `/public/v1/clipping` | GET | List clippings (optional `?page=`) |
 | `/public/v1/clipping/:id` | GET | Get a clipping and its clips |
+| `/public/v1/automations/types` | GET | List the platforms that can run automations and their actions |
+| `/public/v1/automations` | GET | List automations |
+| `/public/v1/automations` | POST | Create an automation |
+| `/public/v1/automations/:id` | GET | Get an automation |
+| `/public/v1/automations/:id` | PUT | Update an automation (full body) |
+| `/public/v1/automations/:id/activate` | PUT | Pause or turn on an automation |
+| `/public/v1/automations/:id` | DELETE | Delete an automation |
+| `/public/v1/posts/:id/automation` | GET | The automation of a post and the comments it handled |
+| `/public/v1/posts/:id/automation` | PUT | Set or remove the automation of a post |
 
 ---
 
@@ -858,6 +953,18 @@ postiz upload <file>                              # Upload media
 postiz upload <file> --adjust                     # Upload and adjust to the platforms' limits
 postiz media:status <id>                          # Check an --adjust upload
 postiz media:list -s <name>                       # Find already uploaded media to reuse
+
+# Comment automations
+postiz automations:types                          # Platforms that can run automations
+postiz automations:list                           # List automations
+postiz automations:get <id>                       # Get an automation
+postiz automations:create -n "name" -p <platform> -k "keyword" --reply "text" --dm "text"  # Create
+postiz automations:update <id> --dm "text"        # Update (only what you pass changes)
+postiz automations:pause <id>                     # Pause
+postiz automations:activate <id>                  # Turn on
+postiz automations:delete <id>                    # Delete
+postiz posts:automation <id> -a "<automation-id>" # Set the automation of a post (-a "" removes it)
+postiz posts:automation-results <id>              # Comments the automation handled on a post
 
 # Analytics
 postiz analytics:platform <id>                    # Platform analytics (7 days)

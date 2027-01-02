@@ -82,6 +82,26 @@ been published yet.
 has not been published yet: pass the full list the post should have, an empty
 list removes them all.
 
+## Comment automations
+
+An automation answers the people who comment on a post with a public reply,
+a private message, or both. These tools exist only when automations are
+turned on for the Postiz instance.
+\`mcp__postiz__automationsListTool\` returns the platforms that can run
+automations, the longest text each action accepts, and the existing
+automations. Call it before creating or changing one.
+\`mcp__postiz__automationSaveTool\` creates an automation, or with an \`id\`
+changes only the fields that are passed (\`activated\` false pauses it).
+Show the user the trigger and the texts and get their confirmation first: a
+live automation sends replies and private messages on their channels.
+\`mcp__postiz__postAutomationTool\` sets the automation of an existing post
+(an empty \`automationId\` removes it), and a new post can carry
+\`automationId\` in its \`socialPost\` item. The automation must be of the
+same platform as the channel.
+\`mcp__postiz__postAutomationRunsTool\` shows which comments the automation
+of a post answered. \`mcp__postiz__automationDeleteTool\` deletes an
+automation and cannot be undone.
+
 ## Analytics
 
 Analytics are separate from the posting steps above: do not compose or

@@ -62,6 +62,11 @@ The model sees the Postiz MCP tools under the `mcp__postiz__` namespace:
 | `mcp__postiz__generateVideoOptions` / `videoFunctionTool` / `generateVideoTool` | Video generation options and generation |
 | `mcp__postiz__integrationAnalyticsTool` | Analytics of a connected channel for the last days |
 | `mcp__postiz__postAnalyticsTool` | Analytics of a published post for the last days |
+| `mcp__postiz__automationsListTool` | List comment automations and the platforms that can run them |
+| `mcp__postiz__automationSaveTool` | Create, change, pause, or turn on a comment automation |
+| `mcp__postiz__automationDeleteTool` | Delete a comment automation |
+| `mcp__postiz__postAutomationTool` | Set or remove the automation of a post |
+| `mcp__postiz__postAutomationRunsTool` | Show which comments the automation of a post answered |
 
 The tool list comes from the server at connect time, so new Postiz tools appear without a
 plugin update. See the [Postiz MCP tools reference](https://docs.postiz.com/mcp/tools).
